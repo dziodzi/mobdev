@@ -13,3 +13,16 @@
 .externalNativeBuild
 .cxx
 local.properties
+.cursor/
+
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/coverage/
+**/doc/api/
+app.*.symbols
+app.*.map.json
