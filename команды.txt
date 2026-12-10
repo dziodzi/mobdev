@@ -1,0 +1,6 @@
+~/Android/Sdk/emulator/emulator -avd Pixel_8_API_35 -gpu swiftshader -feature -Vulkan -no-snapshot-load
+
+cd ~/Projects/mobdev
+~/opt/flutter/bin/flutter run -d emulator-5554
+
+https://faerytea.name/adduser.html
