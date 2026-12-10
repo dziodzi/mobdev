@@ -1,0 +1,16 @@
+ЛР3 — запуск на этой машине
+
+Терминал 1: запустить эмулятор
+~/Android/Sdk/emulator/emulator -avd Pixel_8_API_35 -gpu swiftshader -feature -Vulkan -no-snapshot-load
+
+Терминал 2: запустить Flutter-приложение
+cd ~/Projects/mobdev
+~/opt/flutter/bin/flutter pub get
+~/opt/flutter/bin/flutter run -d emulator-5554
+
+Если нужно проверить проект:
+~/opt/flutter/bin/flutter analyze
+~/opt/flutter/bin/flutter test
+
+Аккаунт для демонстрации создать на https://faerytea.name/adduser.html
+Пароль выдаёт сервер. Не сохранять его в проекте.
