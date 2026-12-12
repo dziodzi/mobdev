@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/account_store.dart';
 import '../data/chat_gateway.dart';
 import '../data/draft_store.dart';
+import '../data/local_notifier.dart';
+import '../data/media_cache.dart';
 import '../data/session_store.dart';
 import '../domain/chat_exception.dart';
 
@@ -12,11 +15,17 @@ class SessionController extends ChangeNotifier {
     required this.gateway,
     required this.store,
     required this.drafts,
+    required this.account,
+    required this.media,
+    required this.notifier,
   });
 
   final ChatGateway gateway;
   final SessionStore store;
   final DraftStore drafts;
+  final AccountStore account;
+  final MediaCache media;
+  final LocalNotifier notifier;
 
   String? user;
   String? token;
@@ -79,7 +88,14 @@ class SessionController extends ChangeNotifier {
   ) async {
     try {
       await store.clear();
-      if (oldUser != null) await drafts.clearUser(oldUser);
+      if (oldUser != null) {
+        await drafts.clearUser(oldUser);
+        if (tellServer) {
+          await account.clearUser(oldUser);
+          await media.clearUser(oldUser);
+          await notifier.cancelAll();
+        }
+      }
       if (tellServer && oldToken != null) {
         try {
           await gateway.logout(oldToken);

@@ -31,5 +31,21 @@
   "imageLoadFailed": "Could not load the image",
   "closeImage": "Close image",
   "openImage": "Open image",
-  "loading": "Loading"
+  "loading": "Loading",
+  "queued": "Queued",
+  "chatNotCached": "This chat has not been loaded yet",
+  "newMessages": "New messages",
+  "muteNotifications": "Mute notifications",
+  "unmuteNotifications": "Unmute notifications",
+  "imageNeedsNetwork": "Internet is required to load the full-size image",
+  "showingCached": "Showing saved data",
+  "notificationBody": "{count, plural, one{{count} new message} other{{count} new messages}}",
+  "@notificationBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "editQueued": "Edit",
+  "cancelQueued": "Remove from queue",
+  "removeUnconfirmed": "Remove from queue"
 }

@@ -106,4 +106,48 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get loading => 'Загрузка';
+
+  @override
+  String get queued => 'В очереди';
+
+  @override
+  String get chatNotCached => 'Этот чат ещё не загружен';
+
+  @override
+  String get newMessages => 'Новые сообщения';
+
+  @override
+  String get muteNotifications => 'Без уведомлений';
+
+  @override
+  String get unmuteNotifications => 'Включить уведомления';
+
+  @override
+  String get imageNeedsNetwork =>
+      'Для загрузки полноразмерной картинки нужен интернет';
+
+  @override
+  String get showingCached => 'Показаны сохранённые данные';
+
+  @override
+  String notificationBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count новых сообщений',
+      many: '$count новых сообщений',
+      few: '$count новых сообщения',
+      one: '$count новое сообщение',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editQueued => 'Изменить';
+
+  @override
+  String get cancelQueued => 'Убрать из очереди';
+
+  @override
+  String get removeUnconfirmed => 'Убрать из очереди';
 }

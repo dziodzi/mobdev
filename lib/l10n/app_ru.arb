@@ -31,5 +31,21 @@
   "imageLoadFailed": "Не удалось загрузить изображение",
   "closeImage": "Закрыть изображение",
   "openImage": "Открыть изображение",
-  "loading": "Загрузка"
+  "loading": "Загрузка",
+  "queued": "В очереди",
+  "chatNotCached": "Этот чат ещё не загружен",
+  "newMessages": "Новые сообщения",
+  "muteNotifications": "Без уведомлений",
+  "unmuteNotifications": "Включить уведомления",
+  "imageNeedsNetwork": "Для загрузки полноразмерной картинки нужен интернет",
+  "showingCached": "Показаны сохранённые данные",
+  "notificationBody": "{count, plural, one{{count} новое сообщение} few{{count} новых сообщения} many{{count} новых сообщений} other{{count} новых сообщений}}",
+  "@notificationBody": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "editQueued": "Изменить",
+  "cancelQueued": "Убрать из очереди",
+  "removeUnconfirmed": "Убрать из очереди"
 }

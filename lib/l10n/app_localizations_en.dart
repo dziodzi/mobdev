@@ -106,4 +106,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Loading';
+
+  @override
+  String get queued => 'Queued';
+
+  @override
+  String get chatNotCached => 'This chat has not been loaded yet';
+
+  @override
+  String get newMessages => 'New messages';
+
+  @override
+  String get muteNotifications => 'Mute notifications';
+
+  @override
+  String get unmuteNotifications => 'Unmute notifications';
+
+  @override
+  String get imageNeedsNetwork =>
+      'Internet is required to load the full-size image';
+
+  @override
+  String get showingCached => 'Showing saved data';
+
+  @override
+  String notificationBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new messages',
+      one: '$count new message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editQueued => 'Edit';
+
+  @override
+  String get cancelQueued => 'Remove from queue';
+
+  @override
+  String get removeUnconfirmed => 'Remove from queue';
 }

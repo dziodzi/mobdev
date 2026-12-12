@@ -1,5 +1,5 @@
 name: channel_chat
-description: "Лабораторная 3: общение в каналах."
+description: "Лабораторная 4: каналы с кэшем, уведомлениями и очередью."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,6 +40,8 @@ dependencies:
   http: ^1.2.2
   shared_preferences: ^2.3.3
   flutter_secure_storage: ^9.2.2
+  flutter_local_notifications: ^23.0.4
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

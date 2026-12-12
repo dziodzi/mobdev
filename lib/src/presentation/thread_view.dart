@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../data/chat_api.dart';
+import '../data/media_cache.dart';
 import '../domain/chat_exception.dart';
 import '../domain/chat_message.dart';
 import 'chat_error_text.dart';
@@ -26,14 +29,24 @@ class _ThreadViewState extends State<ThreadView> {
   @override
   void initState() {
     super.initState();
-    _thread?.scroll.addListener(_loadIfAtTop);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfAtTop());
+    _thread?.scroll.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
   }
 
   @override
   void dispose() {
-    _thread?.scroll.removeListener(_loadIfAtTop);
+    _thread?.scroll.removeListener(_onScroll);
     super.dispose();
+  }
+
+  void _onScroll() {
+    final thread = _thread;
+    if (thread == null || !thread.scroll.hasClients) return;
+    final atBottom = thread.scroll.position.pixels <= 64;
+    if (thread.atBottom != atBottom) {
+      widget.chats.setAtBottom(widget.channel, atBottom);
+    }
+    _loadIfAtTop();
   }
 
   Future<void> _loadIfAtTop() async {
@@ -63,11 +76,21 @@ class _ThreadViewState extends State<ThreadView> {
     final thread = _thread;
     if (thread == null) return const SizedBox.shrink();
     final messages = thread.messages;
+    final notCached =
+        !thread.hasCache &&
+        !thread.loaded &&
+        !thread.loading &&
+        messages.isEmpty &&
+        thread.loadError != null;
     return Column(
       children: [
         if (thread.loadError != null)
           MaterialBanner(
-            content: Text(chatErrorText(l10n, thread.loadError!)),
+            content: Text(
+              messages.isNotEmpty
+                  ? '${l10n.showingCached}. ${chatErrorText(l10n, thread.loadError!)}'
+                  : chatErrorText(l10n, thread.loadError!),
+            ),
             actions: [
               TextButton(
                 onPressed: thread.loadFailedOlder && messages.isNotEmpty
@@ -90,51 +113,61 @@ class _ThreadViewState extends State<ThreadView> {
             ),
           ),
         Expanded(
-          child: messages.isEmpty && thread.loading
-              ? const Center(child: CircularProgressIndicator())
-              : messages.isEmpty && thread.loadError != null
-              ? const SizedBox.shrink()
-              : messages.isEmpty
-              ? Center(child: Text(l10n.emptyMessages))
-              : RefreshIndicator(
-                  onRefresh: () => widget.chats.loadLatest(widget.channel),
-                  child: ListView.builder(
-                    controller: thread.scroll,
-                    reverse: true,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: messages.length + (thread.loadingOlder ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index >= messages.length) {
-                        return const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
-                      final message = messages[messages.length - 1 - index];
-                      return _MessageTile(
-                        message: message,
-                        onOpenImage: message.imageLink == null
-                            ? null
-                            : () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (context) => ImagePage(
-                                      url: chatMediaUrl(
-                                        'img',
-                                        message.imageLink!,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                        onUnconfirmed:
-                            message.outgoing == OutgoingStatus.unconfirmed
-                            ? () => _resolveUnconfirmed(context, message)
-                            : null,
-                      );
-                    },
+          child: Stack(
+            children: [
+              messages.isEmpty && thread.loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : notCached
+                  ? Center(child: Text(l10n.chatNotCached))
+                  : messages.isEmpty && thread.loadError != null
+                  ? Center(child: Text(l10n.chatNotCached))
+                  : messages.isEmpty
+                  ? Center(child: Text(l10n.emptyMessages))
+                  : RefreshIndicator(
+                      onRefresh: () =>
+                          widget.chats.loadLatest(widget.channel),
+                      child: ListView.builder(
+                        controller: thread.scroll,
+                        reverse: true,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount:
+                            messages.length + (thread.loadingOlder ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index >= messages.length) {
+                            return const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
+                          final message = messages[messages.length - 1 - index];
+                          return _MessageTile(
+                            message: message,
+                            user: widget.chats.user,
+                            media: widget.chats.media,
+                            onOpenImage: message.imageLink == null
+                                ? null
+                                : () => _openImage(context, message.imageLink!),
+                            onOutgoing:
+                                message.outgoing == OutgoingStatus.queued ||
+                                    message.outgoing ==
+                                        OutgoingStatus.unconfirmed
+                                ? () => _resolveOutgoing(context, message)
+                                : null,
+                          );
+                        },
+                      ),
+                    ),
+              if (thread.showJumpToLatest)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: FilledButton.tonal(
+                    onPressed: () => widget.chats.jumpToLatest(widget.channel),
+                    child: Text(l10n.newMessages),
                   ),
                 ),
+            ],
+          ),
         ),
         SafeArea(
           child: Padding(
@@ -172,33 +205,64 @@ class _ThreadViewState extends State<ThreadView> {
     );
   }
 
-  Future<void> _resolveUnconfirmed(
+  Future<void> _openImage(BuildContext context, String link) async {
+    final media = widget.chats.media;
+    final user = widget.chats.user;
+    final cached = await media.imageFile(user, link);
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ImagePage(
+          url: chatMediaUrl('img', link),
+          cachedFile: cached,
+          onDownload: () async {
+            await media.ensureImage(user, link);
+            return media.imageFile(user, link);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _resolveOutgoing(
     BuildContext context,
     ChatMessage message,
   ) async {
     final l10n = AppLocalizations.of(context);
+    final queued = message.outgoing == OutgoingStatus.queued;
     final action = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.retrySendTitle),
-        content: Text(l10n.retrySendWarning),
+        title: Text(queued ? l10n.editQueued : l10n.retrySendTitle),
+        content: Text(
+          queued ? message.text ?? '' : l10n.retrySendWarning,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'cancel'),
             child: Text(l10n.cancel),
           ),
           TextButton(
+            onPressed: () => Navigator.pop(context, 'remove'),
+            child: Text(queued ? l10n.cancelQueued : l10n.removeUnconfirmed),
+          ),
+          TextButton(
             onPressed: () => Navigator.pop(context, 'edit'),
-            child: Text(l10n.returnToEditor),
+            child: Text(queued ? l10n.editQueued : l10n.returnToEditor),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'retry'),
-            child: Text(l10n.retrySend),
-          ),
+          if (!queued)
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'retry'),
+              child: Text(l10n.retrySend),
+            ),
         ],
       ),
     );
     if (!mounted || action == null || action == 'cancel') return;
+    if (action == 'remove') {
+      widget.chats.cancelQueued(widget.channel, message.id);
+      return;
+    }
     if (action == 'edit') {
       widget.chats.returnToEditor(widget.channel, message.id);
       return;
@@ -210,26 +274,31 @@ class _ThreadViewState extends State<ThreadView> {
 class _MessageTile extends StatelessWidget {
   const _MessageTile({
     required this.message,
+    required this.user,
+    required this.media,
     required this.onOpenImage,
-    required this.onUnconfirmed,
+    required this.onOutgoing,
   });
 
   final ChatMessage message;
+  final String user;
+  final MediaCache media;
   final VoidCallback? onOpenImage;
-  final VoidCallback? onUnconfirmed;
+  final VoidCallback? onOutgoing;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final status = switch (message.outgoing) {
       null => null,
+      OutgoingStatus.queued => l10n.queued,
       OutgoingStatus.sending => l10n.sending,
       OutgoingStatus.sent => l10n.sent,
       OutgoingStatus.unconfirmed => l10n.unconfirmed,
     };
     final caption = status == null ? message.from : '${message.from} · $status';
     return ListTile(
-      onTap: onUnconfirmed,
+      onTap: onOutgoing,
       title: message.imageLink != null
           ? Align(
               alignment: Alignment.centerLeft,
@@ -238,10 +307,19 @@ class _MessageTile extends StatelessWidget {
                 label: l10n.openImage,
                 child: InkWell(
                   onTap: onOpenImage,
-                  child: Image.network(
-                    chatMediaUrl('thumb', message.imageLink!),
-                    height: 160,
-                    errorBuilder: (_, _, _) => Text(l10n.imageLoadFailed),
+                  child: FutureBuilder<File?>(
+                    future: media.thumbFile(user, message.imageLink!),
+                    builder: (context, snapshot) {
+                      final file = snapshot.data;
+                      if (file != null) {
+                        return Image.file(file, height: 160);
+                      }
+                      return Image.network(
+                        chatMediaUrl('thumb', message.imageLink!),
+                        height: 160,
+                        errorBuilder: (_, _, _) => Text(l10n.imageLoadFailed),
+                      );
+                    },
                   ),
                 ),
               ),

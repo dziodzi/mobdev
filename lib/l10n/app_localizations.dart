@@ -289,6 +289,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading'**
   String get loading;
+
+  /// No description provided for @queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get queued;
+
+  /// No description provided for @chatNotCached.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat has not been loaded yet'**
+  String get chatNotCached;
+
+  /// No description provided for @newMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages'**
+  String get newMessages;
+
+  /// No description provided for @muteNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute notifications'**
+  String get muteNotifications;
+
+  /// No description provided for @unmuteNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute notifications'**
+  String get unmuteNotifications;
+
+  /// No description provided for @imageNeedsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet is required to load the full-size image'**
+  String get imageNeedsNetwork;
+
+  /// No description provided for @showingCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing saved data'**
+  String get showingCached;
+
+  /// No description provided for @notificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} new message} other{{count} new messages}}'**
+  String notificationBody(int count);
+
+  /// No description provided for @editQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editQueued;
+
+  /// No description provided for @cancelQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get cancelQueued;
+
+  /// No description provided for @removeUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get removeUnconfirmed;
 }
 
 class _AppLocalizationsDelegate

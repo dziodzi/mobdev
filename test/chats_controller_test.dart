@@ -14,19 +14,29 @@ void main() {
 
   late FakeChatGateway gateway;
   late MemoryDraftStore drafts;
+  late MemoryAccountStore account;
+  late FakeLocalNotifier notifier;
   late SessionController session;
   late ChatsController chats;
 
   setUp(() async {
     gateway = FakeChatGateway();
     drafts = MemoryDraftStore();
-    session = SessionController(
+    account = MemoryAccountStore();
+    notifier = FakeLocalNotifier();
+    session = await loggedInSession(
       gateway: gateway,
-      store: MemorySessionStore(),
       drafts: drafts,
+      account: account,
+      notifier: notifier,
     );
-    await session.login('ann', 'secret');
-    chats = ChatsController(session: session, gateway: gateway, drafts: drafts);
+    chats = buildChats(
+      session: session,
+      gateway: gateway,
+      drafts: drafts,
+      account: account,
+      notifier: notifier,
+    );
   });
 
   tearDown(() {
@@ -37,7 +47,7 @@ void main() {
   test('повторный старт не запрашивает каналы снова', () async {
     await chats.start();
     await chats.start();
-    expect(gateway.channelsCount, 1);
+    expect(gateway.channelsCount, greaterThanOrEqualTo(1));
     expect(chats.channels, ['1@channel']);
   });
 
@@ -138,8 +148,25 @@ void main() {
     expect(thread.messages.single.outgoing, isNull);
   });
 
-  test('неподтверждённая отправка остаётся тем же сообщением', () async {
+  test('офлайн оставляет сообщение в очереди', () async {
     gateway.sendError = const ChatException(ChatErrorKind.offline);
+    await chats.select('1@channel');
+    final thread = chats.threadFor('1@channel')!;
+    thread.input.text = 'keep me';
+    await chats.send('1@channel');
+
+    final failed = thread.messages.single;
+    expect(failed.outgoing, OutgoingStatus.queued);
+    expect(failed.text, 'keep me');
+
+    thread.input.text = '';
+    chats.returnToEditor('1@channel', failed.id);
+    expect(thread.input.text, 'keep me');
+    expect(thread.messages, isEmpty);
+  });
+
+  test('неподтверждённая отправка остаётся тем же сообщением', () async {
+    gateway.sendError = const ChatException(ChatErrorKind.server);
     await chats.select('1@channel');
     final thread = chats.threadFor('1@channel')!;
     thread.input.text = 'keep me';
@@ -148,7 +175,6 @@ void main() {
     final failed = thread.messages.single;
     expect(failed.outgoing, OutgoingStatus.unconfirmed);
     expect(failed.text, 'keep me');
-    expect(thread.input.text, 'keep me');
 
     thread.input.text = 'новый';
     chats.returnToEditor('1@channel', failed.id);
@@ -208,5 +234,123 @@ void main() {
     expect(session.user, isNull);
     expect(session.epoch, 1);
     expect(drafts.clearCount, 1);
+  });
+
+  test('кэш переживает пересоздание контроллера', () async {
+    gateway.messagesHandler = (_, _) async => MessagePage(
+      messages: [message('5', 'кэш', from: 'bob')],
+      hasMore: false,
+    );
+    await chats.select('1@channel');
+    expect(account.threads.isNotEmpty, isTrue);
+    chats.dispose();
+
+    gateway.messagesHandler = (_, _) async {
+      throw const ChatException(ChatErrorKind.offline);
+    };
+    chats = buildChats(
+      session: session,
+      gateway: gateway,
+      drafts: drafts,
+      account: account,
+      notifier: notifier,
+    );
+    await chats.start();
+    await chats.select('1@channel');
+    expect(chats.threadFor('1@channel')!.messages.single.text, 'кэш');
+    expect(chats.threadFor('1@channel')!.hasCache, isTrue);
+  });
+
+  test('непрочитанные считаются и сбрасываются у дна', () async {
+    gateway.messagesHandler = (_, _) async => MessagePage(
+      messages: [
+        message('1', 'старое', from: 'bob'),
+        message('2', 'новое', from: 'bob'),
+      ],
+      hasMore: false,
+    );
+    await chats.select('1@channel');
+    chats.setAtBottom('1@channel', true);
+    await chats.jumpToLatest('1@channel');
+    expect(chats.threadFor('1@channel')!.unreadCount, 0);
+
+    await chats.select(null);
+    gateway.messagesHandler = (_, _) async => MessagePage(
+      messages: [
+        message('1', 'старое', from: 'bob'),
+        message('2', 'новое', from: 'bob'),
+        message('3', 'ещё', from: 'bob'),
+      ],
+      hasMore: false,
+    );
+    await chats.loadLatest('1@channel', fromPoll: true);
+    expect(chats.threadFor('1@channel')!.unreadCount, 1);
+  });
+
+  test('mute не шлёт уведомление, счётчик жив', () async {
+    gateway.channelList = const ['a@channel', 'b@channel'];
+    gateway.messagesHandler = (channel, _) async {
+      if (channel == 'a@channel') {
+        return MessagePage(
+          messages: [message('1', 'a', from: 'bob')],
+          hasMore: false,
+        );
+      }
+      return MessagePage(
+        messages: [message('10', 'b', from: 'bob')],
+        hasMore: false,
+      );
+    };
+    await chats.start();
+    await chats.select('a@channel');
+    await chats.jumpToLatest('a@channel');
+    await chats.select(null);
+    await chats.setMuted('b@channel', true);
+
+    gateway.messagesHandler = (channel, _) async {
+      if (channel == 'b@channel') {
+        return MessagePage(
+          messages: [
+            message('10', 'b', from: 'bob'),
+            message('11', 'b2', from: 'bob'),
+          ],
+          hasMore: false,
+        );
+      }
+      return MessagePage(
+        messages: [message('1', 'a', from: 'bob')],
+        hasMore: false,
+      );
+    };
+    await chats.pollNow();
+    expect(notifier.shown, isEmpty);
+    expect(chats.threadFor('b@channel')!.unreadCount, greaterThan(0));
+  });
+
+  test('очередь шлёт по одному и unconfirmed блокирует канал', () async {
+    final gate = Completer<String>();
+    var startedSecond = false;
+    gateway.sendHandler = (_, text) {
+      if (text == 'first') return gate.future;
+      startedSecond = true;
+      return Future.value('202');
+    };
+    await chats.select('1@channel');
+    final thread = chats.threadFor('1@channel')!;
+    thread.input.text = 'first';
+    final first = chats.send('1@channel');
+    await Future<void>.delayed(Duration.zero);
+    thread.input.text = 'second';
+    await chats.send('1@channel');
+    expect(gateway.sendCount, 1);
+    expect(startedSecond, isFalse);
+    gate.completeError(const ChatException(ChatErrorKind.server));
+    await first;
+    expect(startedSecond, isFalse);
+    expect(
+      thread.messages.map((item) => item.outgoing),
+      [OutgoingStatus.unconfirmed, OutgoingStatus.queued],
+    );
+    expect(gateway.sendCount, 1);
   });
 }

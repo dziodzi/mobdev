@@ -1,9 +1,8 @@
 import 'package:channel_chat/src/domain/chat_exception.dart';
+import 'package:channel_chat/src/presentation/session_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
-
-import 'package:channel_chat/src/presentation/session_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,14 +13,21 @@ void main() {
       final gateway = FakeChatGateway();
       final store = MemorySessionStore();
       final drafts = MemoryDraftStore();
+      final account = MemoryAccountStore();
+      final media = FakeMediaCache();
+      final notifier = FakeLocalNotifier();
       final session = SessionController(
         gateway: gateway,
         store: store,
         drafts: drafts,
+        account: account,
+        media: media,
+        notifier: notifier,
       );
 
       await session.login('ann', 'secret');
       await drafts.write('ann', '1@channel', 'черновик');
+      await account.writeChannels('ann', const ['1@channel']);
       expect(store.saved?.user, 'ann');
       expect(store.saved?.token, 'token');
 
@@ -32,6 +38,9 @@ void main() {
       expect(session.user, isNull);
       expect(store.saved, isNull);
       expect(drafts.clearCount, 1);
+      expect(account.clearCount, 1);
+      expect(media.clearCount, 1);
+      expect(notifier.cancelCount, 1);
       expect(await drafts.read('ann', '1@channel'), isNull);
       expect(gateway.logoutCount, 1);
       expect(drafts.values.values, isNot(contains('secret')));
@@ -39,16 +48,21 @@ void main() {
     },
   );
 
-  test('два 401 завершают сессию один раз', () async {
+  test('два 401 завершают сессию один раз и не чистят кэш', () async {
     final gateway = FakeChatGateway();
     final drafts = MemoryDraftStore();
+    final account = MemoryAccountStore();
     final session = SessionController(
       gateway: gateway,
       store: MemorySessionStore(),
       drafts: drafts,
+      account: account,
+      media: FakeMediaCache(),
+      notifier: FakeLocalNotifier(),
     );
     await session.login('ann', 'secret');
     await drafts.write('bob', '1@channel', 'остаётся');
+    await account.writeChannels('ann', const ['1@channel']);
 
     session.endSession();
     session.endSession();
@@ -56,6 +70,8 @@ void main() {
 
     expect(session.epoch, 1);
     expect(drafts.clearCount, 1);
+    expect(account.clearCount, 0);
+    expect(await account.readChannels('ann'), ['1@channel']);
     expect(await drafts.read('bob', '1@channel'), 'остаётся');
     expect(gateway.logoutCount, 0);
     session.dispose();
@@ -68,6 +84,9 @@ void main() {
       gateway: gateway,
       store: MemorySessionStore(),
       drafts: MemoryDraftStore(),
+      account: MemoryAccountStore(),
+      media: FakeMediaCache(),
+      notifier: FakeLocalNotifier(),
     );
 
     final first = session.login('ann', 'bad');

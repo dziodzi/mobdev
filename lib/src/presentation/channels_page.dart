@@ -38,6 +38,21 @@ class ChannelsPage extends StatelessWidget {
                   : null,
               title: Text(selected ?? l10n.channelsTitle),
               actions: [
+                if (selected != null)
+                  IconButton(
+                    tooltip: chats.threadFor(selected)?.muted == true
+                        ? l10n.unmuteNotifications
+                        : l10n.muteNotifications,
+                    onPressed: () {
+                      final muted = chats.threadFor(selected)?.muted == true;
+                      chats.setMuted(selected, !muted);
+                    },
+                    icon: Icon(
+                      chats.threadFor(selected)?.muted == true
+                          ? Icons.notifications_off_outlined
+                          : Icons.notifications_outlined,
+                    ),
+                  ),
                 IconButton(
                   tooltip: l10n.refresh,
                   onPressed: () {
@@ -118,11 +133,18 @@ class _ChannelList extends StatelessWidget {
         itemCount: chats.channels.length,
         itemBuilder: (context, index) {
           final channel = chats.channels[index];
+          final thread = chats.threadFor(channel);
+          final unread = thread?.unreadCount ?? 0;
+          final muted = thread?.muted == true;
           return ListTile(
             selected: channel == chats.selected,
-            leading: const Icon(Icons.tag),
+            leading: Icon(muted ? Icons.notifications_off : Icons.tag),
             title: Text(channel),
+            trailing: unread > 0
+                ? Badge(label: Text('$unread'))
+                : null,
             onTap: () => chats.select(channel),
+            onLongPress: () => chats.setMuted(channel, !muted),
           );
         },
       ),
@@ -132,7 +154,11 @@ class _ChannelList extends StatelessWidget {
     return Column(
       children: [
         MaterialBanner(
-          content: Text(chatErrorText(l10n, error)),
+          content: Text(
+            chats.channels.isNotEmpty
+                ? '${l10n.showingCached}. ${chatErrorText(l10n, error)}'
+                : chatErrorText(l10n, error),
+          ),
           actions: [
             TextButton(
               onPressed: chats.refreshChannels,
