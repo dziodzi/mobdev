@@ -94,7 +94,7 @@ final class ConversationStore {
             refreshProblem = nil
         } catch {
             guard !isInvalidated else { return }
-            guard let problem = session?.problem(for: error) else {
+            guard let problem = problem(for: error) else {
                 if status == .loading { status = .idle }
                 return
             }
@@ -120,7 +120,7 @@ final class ConversationStore {
             hasMoreOlder = page.count >= AppConfig.pageSize
             scrollAnchor = ChatRow.serverID(oldest)
         } catch {
-            guard !isInvalidated, let problem = session?.problem(for: error) else { return }
+            guard !isInvalidated, let problem = problem(for: error) else { return }
             olderProblem = problem
         }
     }
@@ -191,8 +191,16 @@ final class ConversationStore {
                 $0.status = .unconfirmed
                 $0.mayHaveBeenDelivered = mayHaveBeenDelivered
             }
-            _ = session?.problem(for: error)
+            _ = problem(for: error)
         }
+    }
+
+    private func problem(for error: Error) -> NetworkProblem? {
+        if let session {
+            return session.problem(for: error)
+        }
+        guard !error.isCancellation else { return nil }
+        return (error as? APIError)?.problem ?? .server
     }
 
     private func updateOutgoing(_ id: UUID, _ change: (inout OutgoingMessage) -> Void) {

@@ -112,7 +112,8 @@ final class ConversationTests: XCTestCase {
         let api = MockChatAPI()
         let history = Fixtures.history(1...45)
         api.messagesHandler = { _, before in Fixtures.page(from: history, before: before) }
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
 
         await store.loadInitialIfNeeded()
         await store.loadInitialIfNeeded()
@@ -129,7 +130,8 @@ final class ConversationTests: XCTestCase {
         let api = MockChatAPI()
         let history = Fixtures.history(1...30)
         api.messagesHandler = { _, before in Fixtures.page(from: history, before: before) }
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         await store.loadInitialIfNeeded()
 
         api.messagesHandler = { _, _ in throw APIError.connection(mayHaveReachedServer: false) }
@@ -142,7 +144,8 @@ final class ConversationTests: XCTestCase {
     func testFailedRefreshKeepsLoadedMessages() async {
         let api = MockChatAPI()
         api.messagesHandler = { _, _ in Fixtures.history(1...5) }
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         await store.loadInitialIfNeeded()
 
         api.messagesHandler = { _, _ in throw APIError.server(status: 500) }
@@ -168,7 +171,8 @@ final class ConversationTests: XCTestCase {
 
     func testWhitespaceOnlyMessageIsNotSent() async {
         let api = MockChatAPI()
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("   \n\t  ")
 
         await store.send()
@@ -181,7 +185,8 @@ final class ConversationTests: XCTestCase {
         let api = MockChatAPI()
         api.delay = 50_000_000
         api.sendResult = .success(7)
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("привет")
 
         async let first: Void = store.send()
@@ -196,7 +201,8 @@ final class ConversationTests: XCTestCase {
         let api = MockChatAPI()
         api.delay = 80_000_000
         api.sendResult = .success(7)
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("первое")
 
         let sending = Task { await store.send() }
@@ -211,7 +217,8 @@ final class ConversationTests: XCTestCase {
     func testFailedSendKeepsTextAndRetryUpdatesSameItem() async {
         let api = MockChatAPI()
         api.sendResult = .failure(APIError.connection(mayHaveReachedServer: true))
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("важное сообщение")
 
         await store.send()
@@ -240,7 +247,8 @@ final class ConversationTests: XCTestCase {
     func testDefinitelyNotSentRetriesWithoutWarning() async {
         let api = MockChatAPI()
         api.sendResult = .failure(APIError.connection(mayHaveReachedServer: false))
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("текст")
         await store.send()
         guard let id = store.outgoing.first?.id else { return XCTFail("нет сообщения") }
@@ -256,7 +264,8 @@ final class ConversationTests: XCTestCase {
     func testReturnToEditorRestoresText() async {
         let api = MockChatAPI()
         api.sendResult = .failure(APIError.server(status: 500))
-        let store = makeChat(api: api).conversation(for: "a@channel")
+        let chat = makeChat(api: api)
+        let store = chat.conversation(for: "a@channel")
         store.updateDraft("верни меня")
         await store.send()
         guard let id = store.outgoing.first?.id else { return XCTFail("нет сообщения") }
@@ -286,7 +295,8 @@ final class ConversationTests: XCTestCase {
         let storage = InMemoryLocalChatStorage()
         storage.save(["a@channel": ChannelLocalState(draft: "", outgoing: [OutgoingMessage(text: "в пути", status: .sending)])], user: "anton")
 
-        let store = makeChat(api: MockChatAPI(), storage: storage).conversation(for: "a@channel")
+        let chat = makeChat(api: MockChatAPI(), storage: storage)
+        let store = chat.conversation(for: "a@channel")
 
         XCTAssertEqual(store.outgoing.first?.status, .unconfirmed)
         XCTAssertEqual(store.outgoing.first?.mayHaveBeenDelivered, true)
