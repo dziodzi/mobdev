@@ -1,0 +1,110 @@
+{
+  "@@locale": "ru",
+  "appTitle": "Чаты",
+  "loginTitle": "Вход",
+  "loginUsernameLabel": "Логин",
+  "loginPasswordLabel": "Пароль",
+  "loginSubmit": "Войти",
+  "loginHidePassword": "Скрыть пароль",
+  "loginShowPassword": "Показать пароль",
+  "loginErrorInvalid": "Неверный логин или пароль",
+  "loginErrorNetwork": "Не удалось связаться с сервером",
+  "loginErrorServer": "Сервис временно недоступен",
+  "loginErrorEmpty": "Введите логин и пароль",
+  "sessionExpired": "Сессия истекла. Войдите снова.",
+  "chatsTitle": "Чаты",
+  "chatsEmpty": "Каналов пока нет",
+  "chatsErrorNetwork": "Не удалось связаться с сервером",
+  "chatsErrorServer": "Сервис временно недоступен",
+  "chatsErrorAuth": "Сессия истекла. Войдите снова.",
+  "chatsRetry": "Повторить",
+  "chatsRefresh": "Обновить список каналов",
+  "chatCreate": "Создать чат",
+  "chatCreateTitle": "Новый чат",
+  "chatCreateHint": "Название канала, например my_chat",
+  "chatCreateHelper": "Канал получит имя <название>@channel",
+  "chatCreateInvalid": "Недопустимое название: буквы, цифры, _ и -, без пробелов",
+  "chatCreateExists": "Такой чат уже есть",
+  "chatCreateNetwork": "Не удалось связаться с сервером",
+  "chatCreateServer": "Сервис временно недоступен",
+  "chatCreateCancel": "Отмена",
+  "chatCreateConfirm": "Создать",
+  "logout": "Выйти",
+  "logoutConfirmTitle": "Выйти из аккаунта?",
+  "logoutConfirmText": "Сохранённые данные входа, переписка, очередь исходящих, черновики и уведомления будут удалены с устройства.",
+  "logoutConfirmYes": "Выйти",
+  "logoutConfirmNo": "Отмена",
+  "selectChat": "Выберите чат",
+  "chatBack": "К списку чатов",
+  "chatRefresh": "Обновить сообщения",
+  "chatMessageHint": "Сообщение",
+  "chatSend": "Отправить",
+  "chatLoadOlder": "Загрузить ещё",
+  "chatLoadingOlder": "Загрузка…",
+  "chatOlderErrorNetwork": "Не удалось загрузить предыдущие сообщения: нет связи с сервером",
+  "chatOlderErrorServer": "Не удалось загрузить предыдущие сообщения: сервис недоступен",
+  "chatOlderErrorAuth": "Сессия истекла. Войдите снова.",
+  "chatBeginning": "Начало истории",
+  "chatEmpty": "В канале пока нет сообщений",
+  "chatErrorNetwork": "Не удалось связаться с сервером",
+  "chatErrorServer": "Сервис временно недоступен",
+  "chatErrorAuth": "Сессия истекла. Войдите снова.",
+  "messageStatusSending": "Отправляется",
+  "messageStatusSent": "Отправлено",
+  "messageStatusFailed": "Не удалось подтвердить отправку",
+  "messageStatusFailedSafe": "Не удалось отправить",
+  "messageRetry": "Повторить",
+  "messageRetryConfirmTitle": "Повторить отправку?",
+  "messageRetryConfirmText": "Сервер мог принять сообщение, а ответ не дошёл. Повторная отправка может создать дубликат.",
+  "messageRetryConfirmYes": "Отправить ещё раз",
+  "messageRetryConfirmNo": "Отмена",
+  "messageToEditor": "Вернуть в редактор",
+  "messageImageOpen": "Открыть изображение",
+  "messageImageLoadError": "Не удалось загрузить изображение",
+  "messageImageRetry": "Повторить",
+  "imageClose": "Закрыть",
+  "imageErrorServer": "Не удалось загрузить изображение: сервис недоступен",
+  "refreshErrorKeptOld": "Не удалось обновить: показаны ранее загруженные данные",
+  "refreshErrorKeptOldServer": "Сервис недоступен: показаны ранее загруженные данные",
+  "connectionLost": "Соединение с сервером потеряно, новые сообщения могут не появиться. Потяните, чтобы обновить.",
+  "chatNotCached": "Этот чат ещё не загружен",
+  "chatNotCachedHint": "Нет соединения с сервером. Откройте этот чат при наличии интернета, чтобы загрузить переписку.",
+  "chatOfflineCached": "Нет соединения: показаны сохранённые сообщения",
+  "chatNewMessages": "Новые сообщения",
+  "chatMute": "Отключить уведомления канала",
+  "chatUnmute": "Включить уведомления канала",
+  "chatMutedBanner": "Уведомления этого канала отключены",
+  "messageStatusQueued": "В очереди",
+  "messageEdit": "Изменить",
+  "messageCancel": "Отменить",
+  "messageRemoveFromQueue": "Убрать из очереди",
+  "messageEditTitle": "Изменить сообщение",
+  "messageEditConfirm": "Сохранить",
+  "messageEditCancel": "Отмена",
+  "notificationTitle": "Новое в {chat}",
+  "@notificationTitle": {
+    "placeholders": {
+      "chat": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationNewMessages": "Новых сообщений: {count}",
+  "@notificationNewMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsDisabled": "Уведомления отключены: счётчики непрочитанного продолжают работать",
+  "imageNeedsNetwork": "Для загрузки изображения нужен интернет",
+  "unreadBadgeSemantics": "Непрочитанных: {count}",
+  "@unreadBadgeSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}
